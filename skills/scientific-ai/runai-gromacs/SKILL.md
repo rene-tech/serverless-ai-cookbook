@@ -19,6 +19,8 @@ other backend's scientific-batch artifact-manifest API.
 |---|---|---|
 | `hecbiosim-20k` | `benchmark.tpr` containing the intended system and protocol | None supplied by the caller |
 | `alanine-quickstart` | `system.gro`, `system.top` and referenced topology includes | Published `minimize.mdp`, `nvt.mdp`, `npt.mdp`, `production.mdp` |
+| `production-md` | A prepared TPR named by `parameters.tpr` | Encoded duration, with reviewed segment, checkpoint and thread controls |
+| `staged-production-md` | The published synthetic alanine archive | Six equilibration stages and one production stage |
 
 Archive members stage directly below logical `data/`. Copy the complete published
 template from the caller's bucket; keep its reviewed controls unchanged. A new
@@ -59,6 +61,30 @@ MCP tool: `gromacs_alanine_quickstart`. Execution: GPU.
 ```json
 {"model":"gromacs","workflow":"alanine-quickstart","version":"2026.4","parameters":{}}
 ```
+
+### Prepared and staged production
+
+Use `production-md` for a prepared TPR at its encoded duration. Pass the
+exact input archive reference and the TPR member name when using your own files.
+The typed MCP tool is `gromacs_production_md`. The result contains merged XTC,
+final coordinates, a checkpoint and segment logs.
+
+When discovery advertises `staged-production-md`, its synthetic example chains
+six 500-step equilibration stages into 5,000 production steps. Use
+`gromacs_staged_production_md` over MCP or submit the REST body below with the
+published synthetic inputs in the bound bucket.
+
+```json
+{"model":"gromacs","workflow":"staged-production-md","version":"2026.4","parameters":{}}
+```
+
+For Nextflow, wrap the selected REST body in a stage request using the
+[versioned DSL2 module](../runai-scientific-gateway/nextflow/v1/scientific_ai_stage_v1.nf).
+Set `runtime` to `batch` and list the required files under `outputs`. For the
+staged example use `data/sciai-production.gro`, `data/sciai-production-merged.xtc`
+and `data/fs2-production.cpt`. The stage emits a run ID and a manifest with the
+verified byte counts and SHA-256 digests. Keep the work directory and cache in
+owner storage and reuse the same submission key for retries and `-resume`.
 
 ## Interpret and retain results
 
