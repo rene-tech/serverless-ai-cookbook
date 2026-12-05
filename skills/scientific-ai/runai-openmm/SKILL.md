@@ -193,6 +193,45 @@ native file/metadata: timestep is ps, cutoff nm, temperature K and pressure bar.
 A minimized or serialized System is not completed dynamics; finite results do not
 establish a valid force field, equilibrated ensemble or converged study.
 
+## Run the reviewed workflow from Nextflow
+
+The water example above works with the [versioned DSL2 pipeline and client](../runai-scientific-gateway/nextflow/v1).
+Use Nextflow 26.10.7, the version tested with this module. Set the absolute paths
+`OPENMM_REST_REQUEST`, `NEXTFLOW_STAGE` (the directory containing `main.nf`),
+and `NEXTFLOW_WORKSPACE` (an existing persistent directory you control). Load
+the Scientific AI URL and your token through the normal gateway setup. Choose
+and save one `OPENMM_SUBMISSION_KEY` for this request.
+
+```bash
+cd "${NEXTFLOW_WORKSPACE:?Use your own persistent workspace}"
+python3 - "${OPENMM_REST_REQUEST:?Use the water example request.json}" <<'PYTHON'
+import json, pathlib, sys
+request = json.loads(pathlib.Path(sys.argv[1]).read_text())
+request['parameters']['backend'] = 'cpu'
+outputs = [
+    'data/openmm-output/minimize/segment-000001/segment.json',
+    'data/openmm-output/dynamics/segment-000004/segment.json',
+]
+pathlib.Path('openmm-stage.json').write_text(json.dumps({
+    'runtime': 'batch', 'request': request, 'outputs': outputs,
+}) + '\n')
+PYTHON
+nextflow run "${NEXTFLOW_STAGE:?Use the v1 module directory}/main.nf" \
+  --request "$PWD/openmm-stage.json" --service_url "${SCIENTIFIC_AI_URL:?}" \
+  --submission_key "${OPENMM_SUBMISSION_KEY:?Use the saved key}" -work-dir "$PWD/work"
+```
+
+This CPU example needs an authorized CPU placement. The module verifies both
+selected files against the owner manifest and emits `run_id`, `manifest` and
+`scientific_outputs`. With the default local cache, keep `.nextflow/` and `work/`
+in the same persistent workspace. Save the original session ID from `nextflow log`
+with your submission key. Append `-resume "$SAVED_NEXTFLOW_SESSION_ID"` to the same
+command to reuse completed outputs or reattach after a wrapper interruption.
+Bare `-resume` selects the most recent run in the launch directory, which can be a
+different workflow. [Nextflow cache and resume](https://docs.seqera.io/nextflow/cache-and-resume)
+To stop the remote run, use `python3 "$NEXTFLOW_STAGE/client.py" cancel RUN_ID_FILE`
+with the `sciai-run-id.txt` written by that task in its work directory.
+
 ## Cancellation and checkpoint recovery
 
 Cancel with `POST /v1/runs/{run_id}/cancel` or `md_run_cancel`. Resume with
