@@ -147,7 +147,7 @@
   "runai-esmc-6b/SKILL.md": "63816d6c18f0a92cec474f6832576a8b62d5a1d6fb17ae6f4ed58cb6b245312d",
   "runai-esmc-6b/check_result.py": "a787139758f08e79e2da160b125445f3f95907796f2b5d32eac4e26277799fbb",
   "runai-esmc-6b/fixture.py": "6b242026152f72d758800112e64a3273fd583d609d918d11d4a6006bbe919cea",
-  "runai-gromacs/SKILL.md": "79b9c4c7ae0954919ae5a3aa7ba81d2f1947afbab83cedaf72826aa2b2ce974f",
+  "runai-gromacs/SKILL.md": "0d99d4a2d0dbd813383204a870816a3a908a46113135c759e890d98000326990",
   "runai-igbert/SKILL.md": "4f43eef7ab51073c1869b590ff0c40516015318f918286f7c5dbed3fb06598d8",
   "runai-igbert/fixture.py": "f953b7112e05d48da9851c71b8de8fe421f7f5a036f39e1d8d010047892d98bf",
   "runai-isaac-healthcare-interactive/SKILL.md": "db8bc771ccc9b79d8c8333ec8580205e20282e0ec4d32f815b0e6022ed8175bc",
