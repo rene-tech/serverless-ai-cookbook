@@ -152,6 +152,8 @@ def download(item, destination, *, refresh_link=False):
                     raise ValueError("Artifact byte count mismatch")
                 digest.update(block)
                 target.write(block)
+        if count < size and source.headers.get("Content-Length") == str(size):
+            raise Transient("Artifact transfer ended before the verified size")
         if count != size or digest.hexdigest() != expected:
             raise ValueError("Artifact checksum or byte count mismatch")
         temporary.replace(destination)
