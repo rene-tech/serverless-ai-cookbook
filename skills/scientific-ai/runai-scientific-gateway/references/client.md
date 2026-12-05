@@ -257,3 +257,17 @@ existing destination; use a new empty directory when repeating this example.
 - Report scientific goal failure, partial outputs and unsynced data loss honestly.
   Do not print signed links, tokens, private deployment metadata or raw scientific
   payloads in shared logs or chat. The skill grants no extra access or resources.
+
+### Resume Nextflow with the original session
+
+Keep the original Scientific AI submission key and the session ID shown by
+`nextflow log`. Use `-resume <session-id>` from the same customer-controlled
+launch and work directories.
+
+If the module changed, keep the original key and load the approved API token
+for the first resume. The client uses that key to reattach to the existing
+Scientific AI run. A valid cache on the same revision needs no API call.
+The module checks cached output sizes and checksums before emitting them.
+
+Nextflow 26.10.7 may miss a cache entry after a task retry. Keep the original
+submission key and use the approved token to reattach in that case.
