@@ -98,18 +98,20 @@ placeholders from model discovery with the filenames you expect.
 | `staged-production-md` | `sciai-production.gro`, `sciai-production-merged.xtc`, `fs2-production.cpt` |
 
 From your own workspace, set `NEXTFLOW_STAGE` to the v1 runner directory.
-Supply API credentials as described in the runner README.
+Set the API URL and approved token as described in the
+[gateway client guide](../runai-scientific-gateway/references/client.md).
 
 ```sh
 nextflow run "$NEXTFLOW_STAGE/main.nf" --request "$PWD/gromacs-stage.json" \
   --service_url "$SCIENTIFIC_AI_URL" --submission_key "$SUBMISSION_KEY" -work-dir "$PWD/work"
 ```
 
-Keep the work directory, cache and stable submission key in your own storage.
-The stage verifies file sizes and SHA-256 hashes and emits the run ID. Reuse
-the same request and key for reattachment or `-resume`. To request an
-explicit stop, run `python3 "$NEXTFLOW_STAGE/client.py" cancel RUN_ID_FILE`
-using the emitted run ID file.
+Keep the launch directory, work directory, cache and stable submission key in
+your own storage. The stage verifies file sizes and SHA-256 hashes and emits
+the run ID. Save the session ID from `nextflow log`. Use the same request and
+key and append `-resume "$SAVED_NEXTFLOW_SESSION_ID"` to resume that session.
+To request an explicit stop, run
+`python3 "$NEXTFLOW_STAGE/client.py" cancel RUN_ID_FILE` with the emitted run ID file.
 
 ## Interpret and retain results
 
