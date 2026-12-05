@@ -1,77 +1,85 @@
 ---
 name: runai-lammps
-description: Run reviewed LAMMPS molecular dynamics through the managed Scientific AI Run:ai API and MCP. Use for the prepared benchmark or alanine workflow, native Kokkos/CUDA execution, thermo output and restart continuation.
+description: Run reviewed LAMMPS molecular dynamics through the managed Scientific AI Run:ai API, MCP and Nextflow. Use for the inert lattice benchmark, native Kokkos/CUDA execution, thermo output and restart continuation.
 license: Apache-2.0
 ---
 
-# lammps on Scientific AI Run:ai
+# LAMMPS on Scientific AI Run:ai
 
-Read [the Run:ai scientific gateway](../runai-scientific-gateway/SKILL.md) and
-[portable client procedure](../runai-scientific-gateway/references/client.md).
-Model ID: `lammps`. Documented scientific version: `22Jul2025+shake988b963.r2`; confirm
-the live supported versions and workflow schema before submitting. This skill
-targets the managed scientific API, not native Run:ai administration or the
-other backend's scientific-batch artifact-manifest API.
+Use version `22Jul2025+shake988b963.r2` and confirm the workflow is available
+under your account. Follow the [portable client procedure](../runai-scientific-gateway/references/client.md)
+to configure the scientific HTTPS endpoint and your credentials.
 
-## Prepare scientific inputs
+## Prepare the inert lattice benchmark
 
-| Workflow | Scientific archive members | Reviewed controls |
-|---|---|---|
-| `hecbiosim-20k` | `benchmark.data` | Published `benchmark.in`, `measured.in`, `measured-resume.in` |
-| `alanine-quickstart` | `system-shake.lmp`, `system-original.lmp` and the complete published parameter/include tree | Published minimization/NVT/NPT/production and resume `.in`/`.inc` files |
+The worked request uses `synthetic-lj-fcc-256000-v1`, a single-GPU simulation
+of a 256,000-particle Lennard-Jones lattice. It runs 50,000 steps with one
+thread and a 300-second checkpoint interval. Use a deployment that advertises
+this workflow and the exact archive in the command below.
 
-Members stage below `data/`. Use the current complete template; an older
-benchmark archive without the reviewed resume control is not interchangeable.
-Retain all referenced force-field coefficients and native restart definitions.
-Use scientific data inputs, not arbitrary replacement LAMMPS programs.
+Obtain an authorized inert archive from your deployment operator. The schema
+returns the required object name, key, size and SHA-256. Verify the object
+already in your owner bucket, or use the portable client procedure to upload
+and verify the exact archive at that key before submission. The tested placement
+was `h100` in `eu-north1`. Set `LAMMPS_GPU` and `LAMMPS_REGION` to a placement
+granted by your deployment.
 
-## Choose the scientific workflow
-
-Preserve units, atom style, force field, constraints and precision. Choose
-`steps` for the benchmark or `production_end_step` for the alanine workflow;
-the latter is an absolute target step, not automatically additional time.
-`checkpoint_seconds` controls supported segmentation. Never reduce constraints
-or change the system to manufacture a faster benchmark.
-
-Use the qualified GPU build selected by the platform. A faster GPU family is
-not guaranteed to improve a small or constraint-bound system; report actual
-native work and CPU/GPU utilization at matched settings.
-
-## Submit the selected workflow
-
-The following REST bodies use the owner's published example inputs when
-`inputs` is omitted. For caller data, add the exact archive reference from
-the portable upload procedure. Named MCP tools take the same fields without
-`model`/`workflow`, plus the saved `idempotency_key`. Preserve the key on retries.
-
-### hecbiosim-20k
-
-MCP tool: `lammps_hecbiosim_20k`. Execution: GPU.
-
-```json
-{"model":"lammps","workflow":"hecbiosim-20k","version":"22Jul2025+shake988b963.r2","parameters":{}}
+```bash
+cd "${NEXTFLOW_WORKSPACE:?Set your persistent owner workspace}"
+WORKFLOW=synthetic-lj-fcc-256000-v1
+curl -fsS -H "Authorization: Bearer ${SCIENTIFIC_AI_TOKEN:?Load your token securely}" \
+  "${SCIENTIFIC_AI_URL:?Set the API URL}/v1/models/lammps?workflow=$WORKFLOW" > lammps-model.json
+jq -e --arg workflow "$WORKFLOW" \
+  --arg region "${LAMMPS_REGION:?Set an authorized region}" --arg gpu "${LAMMPS_GPU:?Set an authorized GPU}" '
+  .default_version as $version
+  | .workflows[$workflow] as $spec
+  | select($version == "22Jul2025+shake988b963.r2"
+      and ($spec.example.inputs | length) == 1
+      and $spec.example.inputs[0].name == "input.tar.gz"
+      and $spec.example.inputs[0].size_bytes == 1049384
+      and $spec.example.inputs[0].sha256 == "8d323285beb617c4986ea6f6083a3b87929e6944b08763ec53eb133008531a84")
+  | {runtime:"batch",
+     request:($spec.example + {model:"lammps", workflow:$workflow, version:$version,
+       region:$region, gpu:$gpu, parameters:{steps:50000, threads:1, checkpoint_seconds:300}}),
+     outputs:($spec.output_contract.native_declared_files | map("data/" + .))}
+  | select((.outputs | sort) == ["data/final-state.dump", "data/final.restart",
+                                "data/synthetic-progress.txt", "data/thermo.json"])
+' lammps-model.json > lammps-stage.json
 ```
 
-### alanine-quickstart
+Use `jq '.request' lammps-stage.json` as the body for `POST /v1/runs`, or pass
+its fields to the typed MCP tool `lammps_synthetic_lj_fcc_256000_v1` with
+`idempotency_key` in place of the REST `Idempotency-Key` header. The MCP
+arguments omit the model and workflow names. Save the request and submission
+key in your workspace.
 
-MCP tool: `lammps_alanine_quickstart`. Execution: GPU.
+## Run the same request with Nextflow
 
-```json
-{"model":"lammps","workflow":"alanine-quickstart","version":"22Jul2025+shake988b963.r2","parameters":{}}
+Use Nextflow 26.10.7 and the [versioned DSL2 module and client](../runai-scientific-gateway/nextflow/v1).
+Keep the work directory, `.nextflow` cache and saved request in the same
+persistent owner workspace. Use one stable `SUBMISSION_KEY` for the request.
+
+```bash
+nextflow run "${NEXTFLOW_STAGE:?Use the v1 module directory}/main.nf" \
+  --request "$PWD/lammps-stage.json" --service_url "$SCIENTIFIC_AI_URL" \
+  --submission_key "${SUBMISSION_KEY:?Use the saved key}" -work-dir "$PWD/work"
 ```
 
-## Interpret and retain results
+The module checks the four named output sizes and SHA-256 hashes against the
+owner manifest, then emits the Scientific AI run ID. Check the final timestep
+and finite reduced-unit thermodynamics. Use the full owner manifest to find
+additional trajectory segments and logs.
 
-Check thermo tables and native logs for finite energies, correct step advance
-and physical units. Verify the binary restart plus all required coefficients;
-preserve trajectory/output cadence. Report steps/s or ns/day with timestep,
-atom count and force-field settings.
+Run `nextflow log` in the same workspace to find the original Nextflow session
+ID. Repeat the command with `-resume "$NEXTFLOW_SESSION"`, using that session
+ID, unchanged request and same key. For an explicit remote stop, run
+`python3 "$NEXTFLOW_STAGE/client.py" cancel RUN_ID_FILE` with the `sciai-run-id.txt`
+from that task's work directory.
 
-Compatible native continuation restores the latest verified restart and resumes
-to the original target step. An interrupted command may repeat its unfinished
-segment; do not describe a fresh simulation as checkpoint continuation.
+## Other reviewed LAMMPS workflow
 
-Poll the returned owned run, verify downloaded artifact sizes/SHA-256 and
-retain scientific provenance in the owner's store. Report public errors and
-partial results without secrets, signed links or private image/deployment IDs.
-Skills do not grant licences, access to another owner or untested capabilities.
+If your account exposes `staged-alanine-ff14sb-v1`, use its discovered schema
+and typed MCP tool `lammps_staged_alanine_ff14sb_v1`. Obtain the separately
+authorized staged archive from its owner before submitting. Keep its files
+and the reviewed scientific settings intact. Use checkpoint continuation only
+where the deployment has qualified it.
