@@ -138,28 +138,33 @@ def artifact_identity(item):
     return expected, size
 
 
+def check_artifact(source, expected, size, target=None):
+    digest, count = hashlib.sha256(), 0
+    while block := source.read(1 << 20):
+        count += len(block)
+        if count > size:
+            raise ValueError("Artifact byte count mismatch")
+        digest.update(block)
+        if target is not None:
+            target.write(block)
+    if target is not None and count < size and source.headers.get("Content-Length") == str(size):
+        raise Transient("Artifact transfer ended before the verified size")
+    if count != size or digest.hexdigest() != expected:
+        raise ValueError("Artifact checksum or byte count mismatch")
+
+
 def download(item, destination, *, refresh_link=False):
     expected, size = artifact_identity(item)
     temporary = destination.with_suffix(destination.suffix + ".tmp")
     try:
-        digest, count = hashlib.sha256(), 0
         # This is a signed owner URL; never send the Scientific AI bearer.
         request = Request(https_url(item["download_url"]))
         with open_request(request, refresh_link=refresh_link) as source, temporary.open("wb") as target:
-            while block := source.read(1 << 20):
-                count += len(block)
-                if count > size:
-                    raise ValueError("Artifact byte count mismatch")
-                digest.update(block)
-                target.write(block)
-        if count < size and source.headers.get("Content-Length") == str(size):
-            raise Transient("Artifact transfer ended before the verified size")
-        if count != size or digest.hexdigest() != expected:
-            raise ValueError("Artifact checksum or byte count mismatch")
+            check_artifact(source, expected, size, target)
         temporary.replace(destination)
+        return {"path": item["path"], "sha256": expected, "size_bytes": size}
     finally:
         temporary.unlink(missing_ok=True)
-    return {"path": item["path"], "sha256": expected, "size_bytes": size}
 
 
 def artifact_manifest(identifier, expected):
@@ -170,6 +175,22 @@ def artifact_manifest(identifier, expected):
     if len(selected) != len(expected) or {item["path"] for item in selected} != expected:
         raise ValueError("Missing or duplicate scientific output in the verified artifact manifest")
     return {item["path"]: item for item in selected}
+
+
+def verify(request_file):
+    _, _, expected = stage_request(json.loads(request_file.read_text()))
+    identifier = run_id(Path("sciai-run-id.txt").read_text().strip())
+    manifest = json.loads(Path("verified-manifest.json").read_text())
+    if manifest["run_id"] != identifier:
+        raise ValueError("Cached manifest belongs to another run")
+    files = manifest["files"]
+    directory = Path("outputs")
+    paths = {path.relative_to(directory).as_posix() for path in directory.rglob("*") if path.is_file()}
+    if len(files) != len(expected) or {file["path"] for file in files} != expected or paths != expected:
+        raise ValueError("Cached scientific outputs do not match the declared files")
+    for item in files:
+        with (directory / item["path"]).open("rb") as source:
+            check_artifact(source, *artifact_identity(item))
 
 
 def run(request_file):
@@ -227,12 +248,14 @@ def cancel(identifier_file, *, interactive=False):
 if __name__ == "__main__":
     os.umask(0o077)
     arguments = sys.argv[1:]
-    if len(arguments) != 2 or arguments[0] not in {"run", "cancel", "cancel-interactive"}:
-        sys.exit("Usage: client.py run REQUEST_JSON | cancel RUN_ID_FILE | cancel-interactive RUN_ID_FILE")
+    if len(arguments) != 2 or arguments[0] not in {"run", "verify", "cancel", "cancel-interactive"}:
+        sys.exit("Usage: client.py {run,verify} REQUEST_JSON | {cancel,cancel-interactive} RUN_ID_FILE")
     try:
         command, path = arguments[0], Path(arguments[1])
         if command == "run":
             run(path)
+        elif command == "verify":
+            verify(path)
         else:
             cancel(path, interactive=command == "cancel-interactive")
     except Transient as error:
