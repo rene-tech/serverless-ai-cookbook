@@ -9,6 +9,7 @@ import re
 import ssl
 import sys
 import time
+from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -155,16 +156,18 @@ def check_artifact(source, expected, size, target=None):
 
 def download(item, destination, *, refresh_link=False):
     expected, size = artifact_identity(item)
-    temporary = destination.with_suffix(destination.suffix + ".tmp")
+    temporary = None
     try:
         # This is a signed owner URL; never send the Scientific AI bearer.
         request = Request(https_url(item["download_url"]))
-        with open_request(request, refresh_link=refresh_link) as source, temporary.open("wb") as target:
+        with open_request(request, refresh_link=refresh_link) as source, NamedTemporaryFile(dir=destination.parent, delete=False) as target:
+            temporary = Path(target.name)
             check_artifact(source, expected, size, target)
         temporary.replace(destination)
         return {"path": item["path"], "sha256": expected, "size_bytes": size}
     finally:
-        temporary.unlink(missing_ok=True)
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def artifact_manifest(identifier, expected):
