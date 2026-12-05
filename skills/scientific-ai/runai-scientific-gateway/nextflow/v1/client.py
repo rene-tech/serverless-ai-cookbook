@@ -45,17 +45,31 @@ def token():
     return value
 
 
-def open_request(request, *, refresh_link=False):
+def open_request(request, *, refresh_link=False, api_error=False):
     try:
         return build_opener(NoRedirect).open(request, timeout=45)
     except HTTPError as error:
         code = error.code
-        error.close()
+        fields = {}
+        with error:
+            content_type = error.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+            if api_error and code in {409, 422} and content_type == "application/json":
+                try:
+                    raw = error.read((16 << 10) + 1)
+                    if len(raw) <= 16 << 10:
+                        body = json.loads(raw)
+                        if isinstance(body, dict):
+                            fields = error_fields(body.get("error"))
+                except (OSError, ValueError, http.client.HTTPException):
+                    pass
         if refresh_link and code == 403:
             raise ArtifactForbidden from None
         if code in {408, 425, 429, 500, 502, 503, 504}:
             raise Transient(f"Temporary HTTP {code}") from None
-        raise ValueError(f"Request rejected with HTTP {code}") from None
+        message = f"Request rejected with HTTP {code}"
+        if fields:
+            message += " " + json.dumps(fields, separators=(",", ":"))
+        raise ValueError(message) from None
     except URLError as error:
         if isinstance(error.reason, ssl.SSLError):
             raise ValueError("HTTPS certificate or protocol validation failed") from None
@@ -72,7 +86,7 @@ def api(method, path, payload=None, key=None, *, asynchronous=False):
     if payload is not None:
         headers["Content-Type"] = "application/json"
         payload = json.dumps(payload, allow_nan=False).encode()
-    with open_request(Request(base + path, method=method, headers=headers, data=payload)) as response:
+    with open_request(Request(base + path, method=method, headers=headers, data=payload), api_error=True) as response:
         raw = response.read((64 << 20) + 1)
     if len(raw) > 64 << 20:
         raise ValueError("The result manifest exceeds the expected size")
@@ -103,17 +117,21 @@ def wait(identifier, seconds, *, interactive=False):
     raise ValueError("Wait limit reached. Reattach with the original submission key to check the remote run")
 
 
-def terminal_diagnostic(status):
-    summary = f"Scientific AI run {status['run_id']} ended in {status['phase']}"
-    detail = status.get("error")
+def error_fields(detail):
     if not isinstance(detail, dict):
-        return summary
-    text_fields = ("code", "message", "next_action", "field", "stage_id", "correlation_id")
+        return {}
+    text_fields = ("code", "message", "next_action", "field", "rule", "stage_id", "correlation_id")
     public = {name: detail[name][:2048] for name in text_fields
               if isinstance(detail.get(name), str)}
     if "retryable" in detail and (detail["retryable"] is None or type(detail["retryable"]) is bool):
         public["retryable"] = detail["retryable"]
-    return f"{summary} {json.dumps(public, separators=(',', ':'))}" if public else summary
+    return public
+
+
+def terminal_diagnostic(status):
+    summary = f"Scientific AI run {status['run_id']} ended in {status['phase']}"
+    fields = error_fields(status.get("error"))
+    return f"{summary} {json.dumps(fields, separators=(',', ':'))}" if fields else summary
 
 
 def stage_request(spec):
