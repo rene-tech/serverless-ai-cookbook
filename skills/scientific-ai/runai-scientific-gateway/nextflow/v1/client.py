@@ -19,6 +19,10 @@ class Transient(Exception):
     pass
 
 
+class ArtifactForbidden(Exception):
+    pass
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, request, fp, code, message, headers, newurl):
         return None
@@ -40,12 +44,14 @@ def token():
     return value
 
 
-def open_request(request):
+def open_request(request, *, refresh_link=False):
     try:
         return build_opener(NoRedirect).open(request, timeout=45)
     except HTTPError as error:
         code = error.code
         error.close()
+        if refresh_link and code == 403:
+            raise ArtifactForbidden from None
         if code in {408, 425, 429, 500, 502, 503, 504}:
             raise Transient(f"Temporary HTTP {code}") from None
         raise ValueError(f"Request rejected with HTTP {code}") from None
@@ -125,15 +131,21 @@ def stage_request(spec):
     return spec["runtime"], body, set(outputs)
 
 
-def download(item, destination):
+def artifact_identity(item):
     expected, size = item["sha256"], item["size_bytes"]
     if not re.fullmatch("[a-f0-9]{64}", expected) or type(size) is not int or size < 0:
         raise ValueError("Invalid artifact checksum or size")
+    return expected, size
+
+
+def download(item, destination, *, refresh_link=False):
+    expected, size = artifact_identity(item)
     temporary = destination.with_suffix(destination.suffix + ".tmp")
     try:
         digest, count = hashlib.sha256(), 0
         # This is a signed owner URL; never send the Scientific AI bearer.
-        with open_request(Request(https_url(item["download_url"]))) as source, temporary.open("wb") as target:
+        request = Request(https_url(item["download_url"]))
+        with open_request(request, refresh_link=refresh_link) as source, temporary.open("wb") as target:
             while block := source.read(1 << 20):
                 count += len(block)
                 if count > size:
@@ -146,6 +158,16 @@ def download(item, destination):
     finally:
         temporary.unlink(missing_ok=True)
     return {"path": item["path"], "sha256": expected, "size_bytes": size}
+
+
+def artifact_manifest(identifier, expected):
+    result = api("GET", f"/v1/runs/{identifier}/artifacts")
+    if result["run_id"] != identifier:
+        raise ValueError("Artifacts do not belong to the submitted run")
+    selected = [item for item in result["files"] if item["path"] in expected]
+    if len(selected) != len(expected) or {item["path"] for item in selected} != expected:
+        raise ValueError("Missing or duplicate scientific output in the verified artifact manifest")
+    return {item["path"]: item for item in selected}
 
 
 def run(request_file):
@@ -168,19 +190,22 @@ def run(request_file):
     status = wait(identifier, 14 * 24 * 60 * 60 + 600, interactive=runtime == "interactive")
     if status["phase"] != "SUCCEEDED":
         raise ValueError(terminal_diagnostic(status))
-    result = api("GET", f"/v1/runs/{identifier}/artifacts")
-    if result["run_id"] != identifier:
-        raise ValueError("Artifacts do not belong to the submitted run")
+    selected = artifact_manifest(identifier, expected)
     destination = Path("outputs")
     destination.mkdir(exist_ok=True)
-    selected = [item for item in result["files"] if item["path"] in expected]
-    if len(selected) != len(expected) or {item["path"] for item in selected} != expected:
-        raise ValueError("Missing or duplicate scientific output in the verified artifact manifest")
     verified = []
-    for item in selected:
-        path = destination / item["path"]
+    for name in tuple(selected):
+        path = destination / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        verified.append(download(item, path))
+        try:
+            downloaded = download(selected[name], path, refresh_link=True)
+        except ArtifactForbidden:
+            refreshed = artifact_manifest(identifier, expected)
+            if any(artifact_identity(refreshed[key]) != artifact_identity(selected[key]) for key in expected):
+                raise ValueError("Scientific output changed while refreshing its download link")
+            selected = refreshed
+            downloaded = download(selected[name], path)
+        verified.append(downloaded)
     Path("verified-manifest.json").write_text(json.dumps({"run_id": identifier, "files": verified}) + "\n")
 
 
