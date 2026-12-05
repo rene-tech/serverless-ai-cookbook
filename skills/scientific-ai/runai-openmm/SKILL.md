@@ -24,40 +24,6 @@ gateway to upload into your existing bound bucket and supply exact
 credentials, runtime state or unreviewed executable code. This service executes reviewed
 platform workflows, not customer Python or uploaded System/State/force-field XML.
 
-### hecbiosim-20k
-
-MCP: `openmm_hecbiosim_20k`. This existing finite 19,605-atom benchmark requires
-archive-root `benchmark.top` (AMBER topology), `benchmark.crd` (matching coordinates
-and box) and the published reviewed `benchmark.py`. Preserve that control's bytes
-(SHA-256 `9a28df64b8f1f87d06503e8aacd24edf5977110f6c1368b4f789f9c11bba27f7`).
-Read the exact example key/hash from discovery; use it only if it exists in your
-own bound bucket. Caller topology and coordinates must describe the same system.
-
-The workflow builds a PME AMBER System, minimizes, then runs Langevin-middle
-NPT dynamics with a Monte Carlo barostat. The controls below preserve its default
-protocol when omitted; `pressure_bar` does not select NVT here. Unknown controls,
-explicit nulls, nonfinite numbers, fractional integers and boolean integer values
-are invalid.
-
-| Public parameter | Default and allowed values | Native meaning |
-|---|---|---|
-| `steps` | `50000`; integer 100–50000000 | Total production integration steps |
-| `threads` | `8`; integer 1–8 | Retained interface field; this CUDA workflow does not map it to native CPU/PME threads |
-| `precision` | `"mixed"`; `single`, `mixed`, `double` | CUDA `Precision` |
-| `random_seed` | `2026`; integer 1–2147483647 | Requested seed for phase-specific integrator/barostat seeds; recovery semantics below |
-| `temperature_k` | `300`; finite number >0 K | Langevin-middle temperature and barostat temperature |
-| `friction_per_ps` | `1`; finite number ≥0 ps⁻¹ | Langevin-middle friction |
-| `timestep_ps` | `0.002`; finite number >0 ps | Integration timestep |
-| `pressure_bar` | `1`; finite number >0 bar | Monte Carlo barostat pressure; this field does not select NVT |
-| `barostat_interval` | `25`; integer ≥1 | Barostat attempt interval in integration steps |
-| `report_interval` | `25000`; integer ≥1 | State table and trajectory reporting cadence in steps |
-| `checkpoint_interval_steps` | `50000`; integer ≥1 | Closed production-segment/checkpoint cadence in steps |
-| `minimize_max_iterations` | `10`; integer ≥0 | Native minimization `maxIterations`; `0` means no fixed iteration limit |
-| `nonbonded_cutoff_nm` | `1.2`; finite number >0 nm | System `nonbondedCutoff`, with PME retained |
-| `constraints` | `"HBonds"`; `none`, `HBonds`, `AllBonds`, `HAngles` | System constraint selection |
-| `rigid_water` | `true`; boolean | System `rigidWater` |
-| `ewald_error_tolerance` | `0.0005`; finite number strictly between 0 and 1 | System `ewaldErrorTolerance` |
-
 ### reviewed-simulation
 
 Bounded H100 tests in EU-North1 passed for prepared AMBER NPT, PDB NVT,
@@ -157,17 +123,9 @@ as described below.
 
 ## Submit and inspect the same run
 
-The existing minimal REST request remains:
-
-```json
-{"model":"openmm","workflow":"hecbiosim-20k","version":"8.6.1.dev-b399af4","parameters":{}}
-```
-
-For an explicit archive, add its owned `inputs` reference. Typed MCP uses
-`openmm_hecbiosim_20k` with the same `parameters`, `version`, `inputs` and saved
-`idempotency_key`, omitting REST `model`/`workflow`. Follow the gateway for
-`POST /v1/runs`, bounded polling and `md_run_status`; keep the original run ID and
-key after a disconnect or uncertain response. Queued/cold loading is not a
+Send the example request to `POST /v1/runs` or use `openmm_reviewed_simulation`.
+Follow the gateway for bounded polling and `md_run_status`. Keep the original
+run ID and key after a disconnect or uncertain response. Queued/cold loading is not a
 scientific failure. Inspect terminal errors rather than blindly retrying an
 invalid system or treating transport success as completed dynamics.
 
