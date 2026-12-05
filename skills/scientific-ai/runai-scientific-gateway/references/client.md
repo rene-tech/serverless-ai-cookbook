@@ -114,8 +114,9 @@ Find the caller's existing runs with `GET /v1/runs?limit=20`: REST returns a JSO
 array and, when another page exists, an `X-Next-Cursor` response header. Pass that
 header value as the next URL-encoded `cursor` query parameter. MCP `md_run_list`
 with `{"limit":20}` returns `{runs,next_cursor}`; pass `next_cursor` as `cursor`.
-Add a model/phase filter when useful. This lists only authorized owner runs, not
-another user's work. Keep the original run ID when reconnecting.
+When filtering by model or phase, follow the returned cursor even if the current
+page contains no runs. The list contains only the caller's authorized runs.
+Keep the original run ID when reconnecting.
 
 Poll at about 15-second intervals while active, with the client's own bounded
 observation window. On disconnection or observation timeout, report the run ID

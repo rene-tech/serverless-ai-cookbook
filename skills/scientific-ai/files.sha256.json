@@ -193,7 +193,7 @@
   "runai-scientific-gateway/nextflow/v1/client.py": "dffa0b4c15dfe3959c247855d065b4a6e49265fd17b05871776b8023eb14919e",
   "runai-scientific-gateway/nextflow/v1/main.nf": "9f0cf0ce5894d9dbff814e29d94a092323139bafdd23602fa2b6e4ee49dfc685",
   "runai-scientific-gateway/nextflow/v1/scientific_ai_stage_v1.nf": "17f37c981d42aea93ad348f0519bc5452ec3630b3cf76fd765bfdefbd8643aed",
-  "runai-scientific-gateway/references/client.md": "80ef864e92bc251f8f54368ea2d12ffaaaacc951218b8295cba32f6b02aa956d",
+  "runai-scientific-gateway/references/client.md": "48af0ba0d289f472a7bb168d25046f6b5aeaa82d9505321d277cafc9edf2f077",
   "sam2-segmentation/SKILL.md": "024e37754610cd21400c0cabd84ef81522bec31a162f936d8716320242551b34",
   "scientific-agent-tutorials/SKILL.md": "0cd600cf68e23d7be57ad106691fc3934c2df5b42d2fcb91af5f5b13ebc055bd",
   "scientific-ai-hackathon/SKILL.md": "c7dd8398cb70f05ff9b9d2470638553c6a26cbbbc33063bc8fc01ebb677d705e",
