@@ -19,6 +19,8 @@ other backend's scientific-batch artifact-manifest API.
 |---|---|---|
 | `hecbiosim-20k` | `benchmark.tpr` containing the intended system and protocol | None supplied by the caller |
 | `alanine-quickstart` | `system.gro`, `system.top` and referenced topology includes | Published `minimize.mdp`, `nvt.mdp`, `npt.mdp`, `production.mdp` |
+| `production-md` | A prepared TPR named by `parameters.tpr` | Encoded duration, with reviewed segment, checkpoint and thread controls |
+| `staged-production-md` | The published synthetic alanine archive | Six equilibration stages and one production stage |
 
 Archive members stage directly below logical `data/`. Copy the complete published
 template from the caller's bucket; keep its reviewed controls unchanged. A new
@@ -59,6 +61,55 @@ MCP tool: `gromacs_alanine_quickstart`. Execution: GPU.
 ```json
 {"model":"gromacs","workflow":"alanine-quickstart","version":"2026.4","parameters":{}}
 ```
+
+### Prepared and staged production
+
+Use `production-md` for a prepared TPR at its encoded duration. Pass the
+exact input archive reference and the TPR member name when using your own files.
+The typed MCP tool is `gromacs_production_md`. The result contains merged XTC,
+final coordinates, a checkpoint and segment logs.
+
+```json
+{"model":"gromacs","workflow":"production-md","version":"2026.4","parameters":{}}
+```
+
+When discovery advertises `staged-production-md`, its synthetic example chains
+six 500-step equilibration stages into 5,000 production steps. Use
+`gromacs_staged_production_md` over MCP or submit the REST body below with the
+published synthetic inputs in the bound bucket.
+
+```json
+{"model":"gromacs","workflow":"staged-production-md","version":"2026.4","parameters":{}}
+```
+
+## Nextflow
+
+Use the [versioned Nextflow runner](../runai-scientific-gateway/nextflow/v1)
+for an authorized workflow. In `gromacs-stage.json`, set `runtime` to `batch`
+and `request` to the selected REST body. Set `outputs` to the filenames below,
+each prefixed with `data/`. The client needs literal paths. Replace segment
+placeholders from model discovery with the filenames you expect.
+
+| Workflow | Required files for the example |
+|---|---|
+| `hecbiosim-20k` | `benchmark.gro`, `benchmark.part0001.log`, `benchmark.part0001.xtc`, `fs2-dynamics.cpt`, `measured.tpr` |
+| `alanine-quickstart` | `canonical-production.xtc`, `fs2-production.cpt`, `minimize.gro`, `npt-energy.xvg`, `npt.gro`, `nvt-energy.xvg`, `nvt.gro`, `production-energy.xvg`, `production.gro`, `production.part0001.log` |
+| `production-md` | `production.gro`, `production-merged.xtc`, `production.part0001.xtc`, `production.part0001.log`, `fs2-production.cpt` |
+| `staged-production-md` | `sciai-production.gro`, `sciai-production-merged.xtc`, `fs2-production.cpt` |
+
+From your own workspace, set `NEXTFLOW_STAGE` to the v1 runner directory.
+Supply API credentials as described in the runner README.
+
+```sh
+nextflow run "$NEXTFLOW_STAGE/main.nf" --request "$PWD/gromacs-stage.json" \
+  --service_url "$SCIENTIFIC_AI_URL" --submission_key "$SUBMISSION_KEY" -work-dir "$PWD/work"
+```
+
+Keep the work directory, cache and stable submission key in your own storage.
+The stage verifies file sizes and SHA-256 hashes and emits the run ID. Reuse
+the same request and key for reattachment or `-resume`. To request an
+explicit stop, run `python3 "$NEXTFLOW_STAGE/client.py" cancel RUN_ID_FILE`
+using the emitted run ID file.
 
 ## Interpret and retain results
 
