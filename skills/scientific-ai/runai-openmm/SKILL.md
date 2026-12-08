@@ -159,6 +159,7 @@ Use Nextflow 26.10.7, the version tested with this module. Set the absolute path
 and `NEXTFLOW_WORKSPACE` (an existing persistent directory you control). Load
 the Scientific AI URL and your token through the normal gateway setup. Choose
 and save one `OPENMM_SUBMISSION_KEY` for this request.
+For `-resume`, keep the pinned cookbook checkout at the same absolute path inside your persistent POSIX workspace.
 
 ```bash
 cd "${NEXTFLOW_WORKSPACE:?Use your own persistent workspace}"
