@@ -50,21 +50,23 @@ def open_request(request, *, refresh_link=False, api_error=False):
         return build_opener(NoRedirect).open(request, timeout=45)
     except HTTPError as error:
         code = error.code
+        transient = code in {408, 425, 429, 500, 502, 503, 504}
         fields = {}
         with error:
-            content_type = error.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
-            if api_error and code in {409, 422} and content_type == "application/json":
+            content_type = (error.headers or {}).get("Content-Type", "").split(";", 1)[0].strip().lower()
+            if (api_error and (transient or code in {409, 422}) and error.geturl() == request.full_url
+                    and content_type == "application/json"):
                 try:
                     raw = error.read((16 << 10) + 1)
                     if len(raw) <= 16 << 10:
                         body = json.loads(raw)
                         if isinstance(body, dict):
                             fields = error_fields(body.get("error"))
-                except (OSError, ValueError, http.client.HTTPException):
+                except (OSError, ValueError, RecursionError, http.client.HTTPException):
                     pass
         if refresh_link and code == 403:
             raise ArtifactForbidden from None
-        if code in {408, 425, 429, 500, 502, 503, 504}:
+        if transient and fields.get("retryable") is not False:
             raise Transient(f"Temporary HTTP {code}") from None
         message = f"Request rejected with HTTP {code}"
         if fields:
