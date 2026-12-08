@@ -78,8 +78,13 @@ from that task's work directory.
 
 ## Other reviewed LAMMPS workflow
 
-If your account exposes `staged-alanine-ff14sb-v1`, use its discovered schema
-and typed MCP tool `lammps_staged_alanine_ff14sb_v1`. Obtain the separately
-authorized staged archive from its owner before submitting. Keep its files
-and the reviewed scientific settings intact. Use checkpoint continuation only
-where the deployment has qualified it.
+If your account exposes `staged-alanine-ff14sb-v1`, obtain the authorized
+archive from its owner. Set `WORKFLOW=staged-alanine-ff14sb-v1` in the
+[versioned request example](https://github.com/rene-tech/serverless-ai-cookbook/blob/aca4503696d08cf23dee03bf4d9bf27927429ad4/skills/scientific-ai/runai-lammps/SKILL.md#discover-and-submit).
+Verify the object key, byte count and SHA-256 against the authenticated
+workflow schema for your owner bucket.
+
+Use the generated `lammps-stage.json` with the v1 Nextflow module above, or
+submit the discovered typed fields to `lammps_staged_alanine_ff14sb_v1`.
+The Nextflow module checks all eight declared files against the owner manifest.
+Use checkpoint continuation where the deployment has qualified it.
