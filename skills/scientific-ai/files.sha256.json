@@ -1,0 +1,14 @@
+{
+  "LICENSE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+  "LICENSE-APACHE": "4f321b887d0350e672e06c8a8bc85cff17ee2d1f3c360617079041ceee324c81",
+  "LICENSE-CC-BY-4.0": "576383a5f9cbccae7aa403578059ae939fbe79aa77fad7b9fdf6f2c958d60e71",
+  "NOTICE.md": "7f69773915402fa0f5c83188bfce428eefc86d848ea491cf58f77122f5fd5395",
+  "bundle.py": "e9fae023fe7c1d1da9e8b9f7aa740a870b9f933a44c240aaccb48d58bf6d6c60",
+  "manifest.json": "91dca1bb9776303c1835f2ee2155e548d3938b2e5d816cdc5d9440daf455dad9",
+  "runai-lammps/SKILL.md": "5abe0edcc1d18e4b6e68c94345314a2a3ed60e91ae5a70168d63a394e825eb7a",
+  "runai-scientific-gateway/SKILL.md": "20cfe3d1dba67c4ce2f18202e2a22081ce5e67240c5445bc4894fecf2ecc1e3b",
+  "runai-scientific-gateway/nextflow/v1/client.py": "0eee86befa623e67e0bb5ee98cdf3caa7c6f14b0f89068420b78665c084fb710",
+  "runai-scientific-gateway/nextflow/v1/main.nf": "9f0cf0ce5894d9dbff814e29d94a092323139bafdd23602fa2b6e4ee49dfc685",
+  "runai-scientific-gateway/nextflow/v1/scientific_ai_stage_v1.nf": "17f37c981d42aea93ad348f0519bc5452ec3630b3cf76fd765bfdefbd8643aed",
+  "runai-scientific-gateway/references/client.md": "6fc446af5478344a47e932730a31ee88e59a75e3d6a6bde1646bc5cc8e2bea11"
+}

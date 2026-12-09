@@ -1,0 +1,31 @@
+{
+  "schema": "scientific-ai-skills/v1",
+  "version": "2026.11.25.1-lammps.5e1519521fad.3",
+  "catalog_url": "https://forge.nebius.cloud/api/models",
+  "catalog_observed_date": "2026-09-20",
+  "source_path": "skills/scientific-ai",
+  "upstream": {},
+  "skills": {
+    "runai-lammps": [
+      "lammps"
+    ],
+    "runai-scientific-gateway": []
+  },
+  "client_requirements": {
+    "runai-lammps": "runai-scientific-api-mcp",
+    "runai-scientific-gateway": "runai-scientific-api-mcp"
+  },
+  "client_requirement_types": {
+    "runai-scientific-api-mcp": "Managed Scientific AI Run:ai public REST/MCP and caller-bound bucket. Standard curl/jq/AWS CLI examples; no LibreChat, native Run:ai administration or legacy manifest client required."
+  },
+  "runai_workflows": {
+    "lammps": {
+      "skill": "runai-lammps",
+      "scientific_version": "22Jul2025+shake988b963.r2",
+      "workflows": {
+        "synthetic-lj-fcc-256000-v1": "runai-lammps/SKILL.md#prepare-the-inert-lattice-benchmark",
+        "staged-alanine-ff14sb-v1": "runai-lammps/SKILL.md#other-reviewed-lammps-workflow"
+      }
+    }
+  }
+}
