@@ -1,0 +1,33 @@
+{
+  "schema": "scientific-ai-skills/v1",
+  "version": "2026.11.25.1-gromacs.ed865aa519bd.3",
+  "catalog_url": "https://forge.nebius.cloud/api/models",
+  "catalog_observed_date": "2026-12-09",
+  "source_path": "skills/scientific-ai",
+  "upstream": {},
+  "skills": {
+    "runai-gromacs": [
+      "gromacs"
+    ],
+    "runai-scientific-gateway": []
+  },
+  "client_requirements": {
+    "runai-gromacs": "runai-scientific-api-mcp",
+    "runai-scientific-gateway": "runai-scientific-api-mcp"
+  },
+  "client_requirement_types": {
+    "runai-scientific-api-mcp": "Managed Scientific AI Run:ai public REST/MCP and caller-bound bucket. Standard curl/jq/AWS CLI examples; no LibreChat, native Run:ai administration or legacy manifest client required."
+  },
+  "runai_workflows": {
+    "gromacs": {
+      "skill": "runai-gromacs",
+      "scientific_version": "2026.4",
+      "workflows": {
+        "hecbiosim-20k": "runai-gromacs/SKILL.md#hecbiosim-20k",
+        "alanine-quickstart": "runai-gromacs/SKILL.md#alanine-quickstart",
+        "production-md": "runai-gromacs/SKILL.md#production-md",
+        "staged-production-md": "runai-gromacs/SKILL.md#staged-production-md"
+      }
+    }
+  }
+}
