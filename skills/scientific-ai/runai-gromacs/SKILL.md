@@ -41,6 +41,9 @@ user's timestep, output cadence, precision and sampling protocol.
 
 ## Submit the selected workflow
 
+For `production-md` and `staged-production-md`, confirm that model discovery
+lists the selected workflow for your GROMACS V3 Preview grant.
+
 The following REST bodies use the owner's published example inputs when
 `inputs` is omitted. For caller data, add the exact archive reference from
 the portable upload procedure. Named MCP tools take the same fields without
@@ -62,21 +65,25 @@ MCP tool: `gromacs_alanine_quickstart`. Execution: GPU.
 {"model":"gromacs","workflow":"alanine-quickstart","version":"2026.4","parameters":{}}
 ```
 
-### Prepared and staged production
+### production-md
+
+MCP tool: `gromacs_production_md`. Execution: GPU.
 
 Use `production-md` for a prepared TPR at its encoded duration. Pass the
 exact input archive reference and the TPR member name when using your own files.
-The typed MCP tool is `gromacs_production_md`. The result contains merged XTC,
+The result contains merged XTC,
 final coordinates, a checkpoint and segment logs.
 
 ```json
 {"model":"gromacs","workflow":"production-md","version":"2026.4","parameters":{}}
 ```
 
-When discovery advertises `staged-production-md`, its synthetic example chains
-six 500-step equilibration stages into 5,000 production steps. Use
-`gromacs_staged_production_md` over MCP or submit the REST body below with the
-published synthetic inputs in the bound bucket.
+### staged-production-md
+
+MCP tool: `gromacs_staged_production_md`. Execution: GPU.
+
+The synthetic example chains six 500-step equilibration stages into 5,000
+production steps. Use the published synthetic inputs in the bound bucket.
 
 ```json
 {"model":"gromacs","workflow":"staged-production-md","version":"2026.4","parameters":{}}
