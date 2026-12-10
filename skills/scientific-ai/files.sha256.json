@@ -190,7 +190,7 @@
   "runai-saprot-inverse-folding/SKILL.md": "4d9f80ae82a7ef96bc1cf4e4eb55d7e39ccb73ab1e6e18b0a71c977ac8968164",
   "runai-saprot-inverse-folding/fixture.py": "2680b8cf26490aaca1e987915d17fa7e862e78fcf77e68bc13a220eb3adc6f34",
   "runai-scientific-gateway/SKILL.md": "23e464652fb4d5995452b971590641ae61a43c9ada7a1dba28c205d08ad987ee",
-  "runai-scientific-gateway/nextflow/v1/client.py": "0eee86befa623e67e0bb5ee98cdf3caa7c6f14b0f89068420b78665c084fb710",
+  "runai-scientific-gateway/nextflow/v1/client.py": "0202963cb1ecff6d04a874a1ae231145decc96fdf2c211dfd0585d2b851c9477",
   "runai-scientific-gateway/nextflow/v1/main.nf": "9f0cf0ce5894d9dbff814e29d94a092323139bafdd23602fa2b6e4ee49dfc685",
   "runai-scientific-gateway/nextflow/v1/scientific_ai_stage_v1.nf": "17f37c981d42aea93ad348f0519bc5452ec3630b3cf76fd765bfdefbd8643aed",
   "runai-scientific-gateway/references/client.md": "48af0ba0d289f472a7bb168d25046f6b5aeaa82d9505321d277cafc9edf2f077",
