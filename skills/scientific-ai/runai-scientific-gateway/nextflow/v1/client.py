@@ -156,7 +156,17 @@ def artifact_identity(item):
     expected, size = item["sha256"], item["size_bytes"]
     if not re.fullmatch("[a-f0-9]{64}", expected) or type(size) is not int or size < 0:
         raise ValueError("Invalid artifact checksum or size")
+    if ("media_type" in item and (not isinstance(item["media_type"], str) or not re.fullmatch(
+            r"[!#$%&'*+.^_`|~0-9A-Za-z-]+/[!#$%&'*+.^_`|~0-9A-Za-z-]+", item["media_type"]))):
+        raise ValueError("Invalid artifact media type")
     return expected, size
+
+
+def artifact_descriptor(item):
+    """Stable owner-file metadata, without its short-lived download credential."""
+    expected, size = artifact_identity(item)
+    return {"path": item["path"], "sha256": expected, "size_bytes": size,
+            **({"media_type": item["media_type"]} if "media_type" in item else {})}
 
 
 def check_artifact(source, expected, size, target=None):
@@ -184,7 +194,7 @@ def download(item, destination, *, refresh_link=False):
             temporary = Path(target.name)
             check_artifact(source, expected, size, target)
         temporary.replace(destination)
-        return {"path": item["path"], "sha256": expected, "size_bytes": size}
+        return artifact_descriptor(item)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
@@ -247,7 +257,7 @@ def run(request_file):
             downloaded = download(selected[name], path, refresh_link=True)
         except ArtifactForbidden:
             refreshed = artifact_manifest(identifier, expected)
-            if any(artifact_identity(refreshed[key]) != artifact_identity(selected[key]) for key in expected):
+            if any(artifact_descriptor(refreshed[key]) != artifact_descriptor(selected[key]) for key in expected):
                 raise ValueError("Scientific output changed while refreshing its download link")
             selected = refreshed
             downloaded = download(selected[name], path)
