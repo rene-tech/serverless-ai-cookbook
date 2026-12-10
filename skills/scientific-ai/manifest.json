@@ -404,7 +404,9 @@
       "scientific_version": "2026.4",
       "workflows": {
         "hecbiosim-20k": "runai-gromacs/SKILL.md#hecbiosim-20k",
-        "alanine-quickstart": "runai-gromacs/SKILL.md#alanine-quickstart"
+        "alanine-quickstart": "runai-gromacs/SKILL.md#alanine-quickstart",
+        "production-md": "runai-gromacs/SKILL.md#production-md",
+        "staged-production-md": "runai-gromacs/SKILL.md#staged-production-md"
       }
     },
     "amber": {
