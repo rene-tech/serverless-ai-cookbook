@@ -190,7 +190,7 @@
   "runai-saprot-inverse-folding/SKILL.md": "4d9f80ae82a7ef96bc1cf4e4eb55d7e39ccb73ab1e6e18b0a71c977ac8968164",
   "runai-saprot-inverse-folding/fixture.py": "2680b8cf26490aaca1e987915d17fa7e862e78fcf77e68bc13a220eb3adc6f34",
   "runai-scientific-gateway/SKILL.md": "23e464652fb4d5995452b971590641ae61a43c9ada7a1dba28c205d08ad987ee",
-  "runai-scientific-gateway/nextflow/v1/client.py": "0202963cb1ecff6d04a874a1ae231145decc96fdf2c211dfd0585d2b851c9477",
+  "runai-scientific-gateway/nextflow/v1/client.py": "21cfe659b77260b0a8ddd7c80ea8bb76284ee6f3613901cbb768280f00d2f0ab",
   "runai-scientific-gateway/nextflow/v1/main.nf": "9f0cf0ce5894d9dbff814e29d94a092323139bafdd23602fa2b6e4ee49dfc685",
   "runai-scientific-gateway/nextflow/v1/scientific_ai_stage_v1.nf": "17f37c981d42aea93ad348f0519bc5452ec3630b3cf76fd765bfdefbd8643aed",
   "runai-scientific-gateway/references/client.md": "48af0ba0d289f472a7bb168d25046f6b5aeaa82d9505321d277cafc9edf2f077",
@@ -224,5 +224,6 @@
   "tests/sync-native-md-contracts.py": "e0e2ad23d7fcb074384bf3b7dcc48fbf9ef4e769e1efbc1d89d0fac8d3a8f195",
   "tests/test_bioemu2.py": "a92e3c9a7e61820d3b28641550996f120b8125a2c6f24676d40dc84aab154b95",
   "tests/test_bundle.py": "facc027e48b157a4d58b31278818e223ceec7430bfc24ea49c7b3102598fe2c8",
+  "tests/test_nextflow_origin.py": "9d576fb4df368dbbbbdaa706782b1affd997d38a0656da7a8c80ea4467746279",
   "tests/test_rfd4.py": "32e3fb38e564ee91068a98781636e0f8e50f10068b41ed943480d9ea5cce8dd8"
 }

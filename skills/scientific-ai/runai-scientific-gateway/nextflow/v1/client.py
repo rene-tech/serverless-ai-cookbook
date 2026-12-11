@@ -281,8 +281,24 @@ def cancel(identifier_file, *, interactive=False):
 if __name__ == "__main__":
     os.umask(0o077)
     arguments = sys.argv[1:]
+    if arguments == ["preflight-origin"]:
+        try:
+            origin = https_url(os.environ.get("SCIENTIFIC_AI_URL", ""), origin=True)
+            parts = urlsplit(origin)
+            host = parts.hostname
+            authority = f"[{host}]" if parts.netloc.startswith("[") else host
+            if parts.port is not None:
+                authority += ":" + parts.netloc.rsplit(":", 1)[1]
+            if (origin.lower() != f"https://{authority}" or not origin.isprintable()
+                    or re.search(r"[%\\\s]", origin)):
+                raise ValueError
+        except ValueError:
+            print("Set SCIENTIFIC_AI_URL to a bare HTTPS origin", file=sys.stderr)
+            sys.exit(65)
+        print(origin)
+        sys.exit(0)
     if len(arguments) != 2 or arguments[0] not in {"run", "verify", "cancel", "cancel-interactive"}:
-        sys.exit("Usage: client.py {run,verify} REQUEST_JSON | {cancel,cancel-interactive} RUN_ID_FILE")
+        sys.exit("Usage: client.py preflight-origin | {run,verify} REQUEST_JSON | {cancel,cancel-interactive} RUN_ID_FILE")
     try:
         command, path = arguments[0], Path(arguments[1])
         if command == "run":
