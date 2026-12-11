@@ -1,0 +1,28 @@
+{
+  "runtime": "inference",
+  "request": {
+    "model": "phenoage",
+    "workflow": "predict-age",
+    "version": "levine-2018-supplement-rounded-v1",
+    "parameters": {
+      "samples": [
+        {
+          "sample_id": "synthetic-001",
+          "age_years": 50,
+          "albumin_g_l": 45,
+          "creatinine_umol_l": 80,
+          "glucose_mmol_l": 5,
+          "c_reactive_protein_mg_dl": 0.1,
+          "lymphocyte_percent": 30,
+          "mean_cell_volume_fl": 90,
+          "red_cell_distribution_width_percent": 13,
+          "alkaline_phosphatase_u_l": 70,
+          "white_blood_cell_count_10e3_per_ul": 6
+        }
+      ]
+    }
+  },
+  "outputs": [
+    "data/result.json"
+  ]
+}

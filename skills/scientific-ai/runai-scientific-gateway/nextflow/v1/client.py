@@ -1,6 +1,9 @@
 """Submit one reviewed Scientific AI stage and verify its owner artifacts."""
 
+import base64
+import binascii
 import hashlib
+from html import unescape
 import http.client
 import json
 import os
@@ -11,7 +14,7 @@ import sys
 import time
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import unquote_to_bytes, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from uuid import UUID
 
@@ -119,11 +122,75 @@ def wait(identifier, seconds, *, interactive=False):
     raise ValueError("Wait limit reached. Reattach with the original submission key to check the remote run")
 
 
+URL = re.compile(
+    rb"""(?:\b[a-z][a-z0-9+.-]{0,31}:|(?<![a-z0-9/\\]))(?:\\?/){2}(?:\\u[0-9a-f]{4}|\\/|[^\\\s"'<>`])+""", re.IGNORECASE
+)
+LOCATION = re.compile(
+    rb"""(?im)((?<![a-z0-9_-])(?:[<>][ \t]*)?(?:content-)?location[ \t]*:[ \t]*|["'](?:content-)?location["']\s*:\s*["'])([^\s"'<>\x60]+)"""
+)
+SEPARATOR = re.compile(rb"\?|#(?![0-9]+;|x[0-9a-f]+;)|\\u003[fF]|\\u0023", re.IGNORECASE)
+ENCODED_SEPARATOR = re.compile(rb"\\u(0023|0026|003d|003f)", re.IGNORECASE)
+DIAGNOSTIC_ADDRESS = re.compile(r"""(?:\\?/){2}|(?<![a-z0-9_-])(?:content-)?location(?:\\?["'])?\s*:""", re.IGNORECASE)
+DIAGNOSTIC_WHITESPACE = re.compile(r"\s+|\\(?:[nrt]|u000[9ad])|%0[9ad]", re.IGNORECASE)
+SECRET_KEY = re.compile(rb"(?:^|[-_])(?:signature|sig|token|jwt|sas|credential)(?:$|[-_])")
+SECRET_KEYS = {b"apikey", b"api_key", b"api-key", b"authorization", b"awsaccesskeyid",
+               b"googleaccessid", b"private_token", b"accesstoken", b"idtoken",
+               b"authtoken", b"securitytoken", b"sessiontoken", b"refreshtoken"}
+JWT_CANDIDATE = re.compile(
+    rb"(?<![a-zA-Z0-9_.-])([a-zA-Z0-9_-]{2,2048})(?:\.[a-zA-Z0-9_-]*){2,4}(?![a-zA-Z0-9_.-])"
+)
+
+
+def has_jwt(query):
+    for token in JWT_CANDIDATE.finditer(query):
+        header = token[1]
+        try:
+            claims = json.loads(base64.urlsafe_b64decode(header + b"=" * (-len(header) % 4)))
+        except (binascii.Error, ValueError, RecursionError):
+            continue
+        if isinstance(claims, dict) and isinstance(claims.get("alg"), str):
+            return True
+    return False
+
+
+def redact_address(url):
+    separator = SEPARATOR.search(url)
+    if separator is None:
+        return url
+    query = ENCODED_SEPARATOR.sub(lambda item: bytes([int(item[1], 16)]), url[separator.start():])
+    query = unquote_to_bytes(query)
+    for separator_text in (b"&amp;", b"&#38;", b"&#x26;"):
+        query = query.replace(separator_text, b"&")
+    keys = (part.partition(b"=")[0] for part in re.split(rb"[?&#;]", query.lower()) if b"=" in part)
+    if any(key in SECRET_KEYS or SECRET_KEY.search(key) for key in keys) or has_jwt(query):
+        return url[:separator.start()]
+    return url
+
+
+def redact(data):
+    # A wrapped credential can extend beyond the URL or Location match. Use the
+    # folded field only to detect it and omit the original field before output.
+    decoded = unescape(data.decode("utf-8", errors="surrogatepass"))
+    address = DIAGNOSTIC_ADDRESS.search(decoded)
+    tail = decoded[address.start():] if address else decoded
+    folded = DIAGNOSTIC_WHITESPACE.sub("", tail)
+    if folded != tail and DIAGNOSTIC_ADDRESS.search(folded):
+        probe = folded.encode("utf-8", errors="surrogatepass")
+        if redact_address(probe) != probe:
+            return b"Authenticated URL diagnostic omitted"
+    data = URL.sub(lambda match: redact_address(match[0]), data)
+    return LOCATION.sub(lambda match: match[1] + redact_address(match[2]), data)
+
+
+def diagnostic_text(value):
+    return redact(value.encode("utf-8", errors="surrogatepass")).decode("utf-8", errors="surrogatepass")
+
+
 def error_fields(detail):
     if not isinstance(detail, dict):
         return {}
     text_fields = ("code", "message", "next_action", "field", "rule", "stage_id", "correlation_id")
-    public = {name: detail[name][:2048] for name in text_fields
+    public = {name: diagnostic_text(detail[name])[:2048] for name in text_fields
               if isinstance(detail.get(name), str)}
     if "retryable" in detail and (detail["retryable"] is None or type(detail["retryable"]) is bool):
         public["retryable"] = detail["retryable"]
@@ -308,11 +375,12 @@ if __name__ == "__main__":
         else:
             cancel(path, interactive=command == "cancel-interactive")
     except Transient as error:
-        print(error, file=sys.stderr)
+        print(diagnostic_text(str(error)), file=sys.stderr)
         sys.exit(75)
     except (TimeoutError, ConnectionError, http.client.HTTPException):
         print("Temporary service transport failure", file=sys.stderr)
         sys.exit(75)
     except (OSError, ValueError, KeyError, TypeError) as error:
-        print(str(error) if type(error) is ValueError else "Invalid run request, response, or local file", file=sys.stderr)
+        message = str(error) if type(error) is ValueError else "Invalid run request, response, or local file"
+        print(diagnostic_text(message), file=sys.stderr)
         sys.exit(65)

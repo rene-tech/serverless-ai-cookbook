@@ -191,6 +191,9 @@
     "runai-openmm": [
       "openmm"
     ],
+    "runai-phenoage": [
+      "phenoage"
+    ],
     "runai-mdprecheck": [
       "mdprecheck"
     ],
@@ -358,6 +361,7 @@
     "runai-namd": "runai-scientific-api-mcp",
     "runai-lammps": "runai-scientific-api-mcp",
     "runai-openmm": "runai-scientific-api-mcp",
+    "runai-phenoage": "runai-scientific-api-mcp",
     "runai-mdprecheck": "runai-scientific-api-mcp",
     "runai-proteinmpnn": "runai-scientific-api-mcp",
     "runai-rfdiffusion": "runai-scientific-api-mcp",
@@ -437,6 +441,13 @@
       "workflows": {
         "hecbiosim-20k": "runai-openmm/SKILL.md#hecbiosim-20k",
         "reviewed-simulation": "runai-openmm/SKILL.md#reviewed-simulation"
+      }
+    },
+    "phenoage": {
+      "skill": "runai-phenoage",
+      "scientific_version": "levine-2018-supplement-rounded-v1",
+      "workflows": {
+        "predict-age": "runai-phenoage/SKILL.md#predict-age"
       }
     },
     "mdprecheck": {
