@@ -61,8 +61,8 @@ def main():
     ref = {'name': 'input.tar.gz', 'key': args.key,
            'sha256': hashlib.sha256(archive.read_bytes()).hexdigest(), 'size_bytes': archive.stat().st_size}
     request = {'model': 'boltz2', 'workflow': 'predict', 'version': '2.2.1',
-               'region': 'eu-north1', 'gpu': 'h100', 'pvc_gib': 32,
-               'parameters': {'seed': 42, 'no_kernels': False}, 'inputs': [ref]}
+               'region': 'eu-north1', 'gpu': 'h100',
+               'parameters': {'seed': 42, 'no_kernels': True}, 'inputs': [ref]}
     (args.output / 'request.json').write_text(json.dumps(request, indent=2) + '\n')
     print(json.dumps({'input': ref, 'request': str(args.output / 'request.json')}))
 

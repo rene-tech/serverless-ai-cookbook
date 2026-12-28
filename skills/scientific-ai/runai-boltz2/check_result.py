@@ -51,13 +51,20 @@ def main():
     parser.add_argument('--reference', type=Path, required=True)
     args = parser.parse_args()
     assert hashlib.sha256(args.reference.read_bytes()).hexdigest() == '056f98710cb2b36f633c45e41902a02eb446e82871da21ff2dd44f74a56ca0f6'
-    files = list(args.outputs.glob('data/outputs/boltz2/boltz_results_boltz2-inputs/predictions/prediction/prediction_model_*.cif'))
+    roots = [p for p in (args.outputs, args.outputs / 'data/outputs/boltz2') if (p / 'science.json').is_file()]
+    assert len(roots) == 1, 'Expected exactly one extracted Boltz result'
+    root = roots[0]
+    files = list(root.glob('boltz_results_*/predictions/prediction/prediction_model_*.cif'))
     assert len(files) == 1
+    msa = files[0].parents[2] / 'processed/msa/prediction_0.npz'
+    if root == args.outputs or msa.exists():
+        with np.load(msa, allow_pickle=False) as alignment:
+            assert len(alignment['sequences']) == 1066, 'Expected the full supplied alignment'
     predicted = ca_values(gemmi.read_structure(str(files[0])), True)
     reference = ca_values(gemmi.read_structure(str(args.reference)), False)
     adjacent = np.linalg.norm(np.diff(predicted, axis=0), axis=1)
     assert (adjacent > 2.7).all() and (adjacent < 4.5).all()
-    science = json.loads((args.outputs / 'data/outputs/boltz2/science.json').read_text())
+    science = json.loads((root / 'science.json').read_text())
     assert science['tool_version'] == '2.2.1' and science['structures'] == 1
     assert len(science['targets']) == 1 and len(science['targets'][0]['samples']) == 1
     confidence = science['targets'][0]['samples'][0]['confidence']

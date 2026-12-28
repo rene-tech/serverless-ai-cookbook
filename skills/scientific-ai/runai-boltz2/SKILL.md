@@ -17,6 +17,12 @@ commercial clearance. This is the managed scientific API, not Run:ai administrat
 
 Anchor: <a id="predict"></a>
 
+For an MSA example, use the supplied alignment below. Managed inference
+cannot contact the online search server. Keep `use_msa_server` off.
+If the user requests an MSA and no alignment is available for their input,
+ask for the matching alignment. Never substitute an empty MSA or send the
+sequence to a third party.
+
 Submit an owner-bucket `input.tar.gz` reference with exact
 `name/key/sha256/size_bytes`. Its media type is `application/gzip`; members have
 relative archive-root names and stage below `data/inputs/`. Include
@@ -55,28 +61,28 @@ aws s3 cp "$PREPARED/input.tar.gz" "s3://$SCIENTIFIC_DATA_BUCKET/$INPUT_KEY" \
 cd "$PREPARED"
 ```
 
-Use the gateway's submit-once, saved idempotency key, polling and verified
-artifact-download procedure with this `request.json`. The example requests an
-authorized EU-North1 H100 and supported optional kernels explicitly; check these
-are permitted by your live grant. A missing region/GPU grant is an error, not
-permission to change placement or science silently. `no_kernels:true` selects
-the portable alternative; treat it as a different performance configuration.
+Check that your grant allows an EU-North1 H100. The example uses the
+portable runtime (`no_kernels: true`). The optional kernels are absent
+from the tested image. Keep the same archive and parameters when using MCP.
 
-For MCP use the same `version`, `region`, `gpu`, `pvc_gib`, `parameters` and
-`inputs` from `request.json`, plus your saved `idempotency_key`. Omit REST's
-`model` and `workflow`. Poll `md_run_status`, then `md_run_artifacts`, with the
-returned public `run_id`. Both submission and all later reads use your own
-identity. API acknowledgement and CPU validation are not completed GPU inference.
+Call `boltz2_predict` once with `version`, `region`, `gpu`, `parameters` and
+`inputs` from `request.json`, your saved `idempotency_key` and
+`respond_async: true`. Omit `model`, `workflow` and batch-only `pvc_gib`.
+Poll `md_run_status` with the returned `run_id`. After success, use
+`import_run_artifact` in Workbench or download and verify the archive
+listed by `md_run_artifacts`. Never guess a storage key.
 
-After downloading verified output paths beneath a caller-selected result
-directory, run the bundled checker in an environment with NumPy and Gemmi:
+Extract the verified `data/boltz2-results.tar.gz` into an empty directory
+and run the bundled checker with NumPy and Gemmi:
 
 ```sh
+mkdir results && tar -xzf data/boltz2-results.tar.gz -C results
 python3 "$SKILL_DIR/check_result.py" --outputs ./results \
   --reference ./reference-1UBQ.cif
 ```
 
-The checker tests residue identity/backbone geometry, full and core CA RMSD,
+The checker confirms all 1,066 alignment rows in the inference archive
+and tests residue identity/backbone geometry, full and core CA RMSD,
 CA-lDDT and confidence against a known experimental structure. These control
 thresholds do not establish accuracy on unseen targets or experimental binding.
 OpenProteinSet alignment attribution and its CC BY 4.0 licence travel in the
@@ -107,7 +113,7 @@ bitwise identity.
 
 ## Results, lifecycle and limitations
 
-Inspect `data/outputs/boltz2/science.json` and the indexed native prediction files.
+Inspect `science.json` at the archive root and the indexed native prediction files.
 Each target/sample needs coordinates and its confidence fields; optional requested
 arrays/affinity must actually exist. Coordinate/PAE/PDE units are Angstroms.
 Native confidence scores such as pLDDT/pTM/ipTM range from zero to one;
