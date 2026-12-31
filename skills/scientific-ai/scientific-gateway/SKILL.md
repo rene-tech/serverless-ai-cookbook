@@ -77,6 +77,41 @@ specific incompatibility and ask the user to choose a supported workflow.
   acknowledgement purges the operation's ordinary request/result payload,
   not its separately published scientific artifacts or checkpoints.
 
+## Your own input files in the Workbench
+
+Use this path whenever a model needs a file you create yourself (a FASTA, a query JSON, an input
+archive). A model reads inputs only from the person's bucket. A path in Files or in the sandbox is
+never an input key.
+
+1. Build the file in the sandbox with `execute_command`.
+2. `sandbox_export` copies it to Files and returns its path, size and SHA-256.
+3. `bucket_export` (Files tools) with that `path` and a new `key` uploads it to the bucket. The
+   answer holds the final key `workbench/<key>`, `bytes` and `sha256`. An existing key is never
+   overwritten: choose a new name, for example with a date or a short hash.
+4. Submit the model tool with an `inputs` entry made of exactly these three values:
+   `key` (the returned `workbench/...` key), `size_bytes` and `sha256`, plus the `name` the
+   workflow schema declares for that input. Copy the values from the `bucket_export` answer; do
+   not retype them.
+5. "The approved owner input object is unavailable" means the key is not in the bucket or the size
+   or hash differs: list it with `bucket_list` (use "/" for the top level), then correct the entry.
+
+Results come back with `import_run_artifact` (by run ID) or `bucket_import` (by key) into Files.
+
+## One task on several models
+
+When the same input goes to several models (for example folding one sequence on every structure
+model and comparing the results), tool calls are limited per answer. Work in this order and tell
+the person after each step what is done:
+
+1. List the candidate models once and read each workflow schema once.
+2. Prepare all input files first and put them into the bucket as above.
+3. Submit all runs, then report the run IDs. Do not wait inside the same answer for long runs.
+4. In a later answer, poll the runs, import the results and compare them.
+
+If more than about six models are involved, submit the first six, report, and continue when the
+person says "continue". A run that was refused is corrected and submitted again; it is never
+replaced by an invented result.
+
 ## Scientific artifacts
 
 For a non-LibreChat client, read [portable client setup](references/portable-client.md).
